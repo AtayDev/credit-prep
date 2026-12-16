@@ -43,4 +43,39 @@ class RequestTest {
     void unknownRequestReturns404() throws Exception {
         api.perform(get("/requests/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
     }
+
+    @Test
+    void approvesPendingRequest() throws Exception {
+        String id = submit();
+        api.perform(post("/requests/{id}/decision", id).contentType("application/json").content("""
+                {"reviewer":"analyst-7","outcome":"APPROVED"}
+                """)).andExpect(status().isOk());
+
+        api.perform(get("/requests/{id}", id))
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+
+    @Test
+    void recordsRejectionReason() throws Exception {
+        String id = submit();
+        api.perform(post("/requests/{id}/decision", id).contentType("application/json").content("""
+                {"reviewer":"analyst-2","outcome":"REJECTED","reason":"Missing documentation"}
+                """)).andExpect(status().isOk());
+
+        api.perform(get("/requests/{id}/decision", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reason").value("Missing documentation"));
+    }
+
+    @Test
+    void cannotReverseApproval() throws Exception {
+        String id = submit();
+        api.perform(post("/requests/{id}/decision", id).contentType("application/json").content("""
+                {"reviewer":"analyst-7","outcome":"APPROVED"}
+                """)).andExpect(status().isOk());
+
+        api.perform(post("/requests/{id}/decision", id).contentType("application/json").content("""
+                {"reviewer":"analyst-2","outcome":"REJECTED","reason":"Missing documentation"}
+                """)).andExpect(status().isConflict());
+    }
 }

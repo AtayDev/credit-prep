@@ -13,3 +13,15 @@ curl localhost:8080/requests/REPLACE_WITH_UUID
 ```
 
 Amounts must be positive with at most two decimal places. Terms range from 1 to 120 months. New requests are PENDING.
+
+## Record a decision
+
+Set ID to the UUID returned by submission.
+
+```sh
+curl -i "localhost:8080/requests/$ID/decision" -H 'Content-Type: application/json' \
+  -d '{"outcome":"REJECTED","reviewer":"analyst-2","reason":"Missing documentation"}'
+curl "localhost:8080/requests/$ID/decision"
+```
+
+A pending request can be approved or rejected once. Approval takes the same payload with outcome APPROVED and an optional reason. A rejection requires a nonblank reason. Reviewer names are limited to 64 characters and reasons to 255. The local demo uses a supplied reviewer alias.
